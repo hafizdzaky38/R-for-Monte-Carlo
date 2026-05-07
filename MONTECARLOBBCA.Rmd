@@ -1,0 +1,61 @@
+---
+title: "COBACOBAFORECAST"
+author: "Hafiz Dzaky Radithya"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r}
+install.packages("quantmod")
+library(quantmod)
+library(data.table)
+library(ggplot2)
+```
+```{r}
+getSymbols("BBCA.JK")
+```
+```{r}
+BCA<-BBCA.JK
+head(BCA)
+```
+
+```{r}
+plot(BCA$BBCA.JK.Open)
+plot(BCA$BBCA.JK.Close)
+```
+```{r}
+BCA_return<-BCA$BBCA.JK.Close/lag(BCA$BBCA.JK.Close)
+BCA_return<-as.numeric(BCA_return)
+BCA_return[1]<-1
+BCA_return
+```
+```{r}
+#MonteCarlo
+
+set.seed(0)
+num_of_day<-365
+paths<-replicate(n=100, expr=round(sample(BCA_return, num_of_day, replace=TRUE),2))
+paths<-apply(paths,2,cumprod)
+```
+
+```{r}
+paths<-data.table(paths)
+paths$days<-1:nrow(paths)
+paths<-melt(paths,id.vars="days")
+
+```
+
+```{r}
+ggplot(paths, aes(x=days,y=(value-1)*100, col=variable))+
+  geom_line()+
+  theme_bw()+
+  theme(legend.position = "none")+
+  labs(x= "days invested", y="portofolio return (%)")
+  
+       
+```
+#BBCA.JK
+```{r}
+summary((paths$value[paths$days==num_of_day]-1)*100)
+```
+
